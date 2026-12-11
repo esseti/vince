@@ -24,7 +24,7 @@ class CountdownWindow:
         self.window = AppKit.NSWindow.alloc()
         screen = AppKit.NSScreen.mainScreen()
         screen_frame = screen.frame()
-        window_width = 200.0
+        window_width = 230.0
         window_height = 50.0
         frame = (
             (
@@ -72,7 +72,7 @@ class CountdownWindow:
         content_view = self.visual_effect
         # Make the label height bigger to accommodate the font size
         label_height = 30
-        label_width = window_width - 40  # Leave space for close button
+        label_width = window_width - 70  # Leave space for mute and close buttons
         self.label = AppKit.NSTextField.alloc().initWithFrame_(
             NSMakeRect(
                 10, (window_height - label_height) / 2, label_width, label_height
@@ -130,6 +130,22 @@ class CountdownWindow:
         close_button.setAttributedTitle_(attributed_title)
 
         content_view.addSubview_(close_button)
+
+        # Mute button: stop all alerts for this event (declined / call ended early)
+        mute_button = AppKit.NSButton.alloc().initWithFrame_(
+            NSMakeRect(
+                window_width - 2 * button_size - 14,
+                (window_height - button_size) / 2,
+                button_size,
+                button_size,
+            )
+        )
+        mute_button.setBezelStyle_(AppKit.NSBezelStyleCircular)
+        mute_button.setTitle_("🔕")
+        mute_button.setToolTip_("Stop alerts for this event")
+        mute_button.setTarget_(self)
+        mute_button.setAction_("mute")
+        content_view.addSubview_(mute_button)
 
         # Set initial background color (yellow)
         initial_color = AppKit.NSColor.colorWithRed_green_blue_alpha_(
@@ -251,6 +267,12 @@ class CountdownWindow:
     def show(self):
         # Show the window
         self.window.makeKeyAndOrderFront_(self.window)
+
+    def mute(self):
+        if self.parent and "id" in self.event:
+            self.parent.mute_event(self.event["id"])
+        else:
+            self.close()
 
     def close(self):
         self.set_distracted(False)

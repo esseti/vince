@@ -650,6 +650,7 @@ class Vince(rumps.App):
         self._distracted_since = 0
         self._notified = False
         self._nudged = {}  # event id -> last nudge epoch
+        self._muted = set()  # event ids the user silenced; in memory only, cleared on restart
         self.countdown_windows = {}  # Format: {id: {'window': CountdownWindow, 'closed': bool}}
         self._update_version = None  # set by _check_for_update when a newer release exists
         self._check_for_update()
@@ -955,6 +956,8 @@ class Vince(rumps.App):
                 extra = "👤"
             if not item["url"]:
                 extra += " ⛓️‍💥"
+            if item["id"] in self._muted:
+                extra += " 🔕"
 
             cal_id = item.get("calendar_id", "")
             color_id = item.get("color_id", "")
@@ -1008,6 +1011,12 @@ class Vince(rumps.App):
         self.menu.add(rumps.separator)
         settings_item = rumps.MenuItem("Settings", callback=self.open_settings_window)
         self.menu.add(settings_item)
+        for ev in self._get_current_events():
+            if ev["id"] not in self._muted:
+                mute_btn = rumps.MenuItem(f"🔕 Mute alerts: {str_truncate(ev['summary'], 30)}")
+                mute_btn.event_id = ev["id"]
+                mute_btn.set_callback(self._mute_menu_clicked)
+                self.menu.add(mute_btn)
         refresh_btn = rumps.MenuItem("Refresh")
         refresh_btn.set_callback(self.refresh_menu)
         self.menu.add(refresh_btn)
@@ -1224,6 +1233,8 @@ class Vince(rumps.App):
                 current_datetime = datetime.now(pytz.utc)
                 current_events = self._get_current_events()
                 for event in current_events:
+                    if event["id"] in self._muted:
+                        continue
                     hours, minutes, seconds = self._time_left(
                         event["end"], current_datetime, True
                     )
@@ -1255,6 +1266,8 @@ class Vince(rumps.App):
     def popup_for_upcoming(self, _):
         current_datetime = datetime.now(pytz.utc)
         for event in self.menu_items:
+            if event["id"] in self._muted:
+                continue
             hours, minutes, seconds = self._time_left(
                 event["start"], current_datetime, show_seconds=True
             )
@@ -1276,7 +1289,8 @@ class Vince(rumps.App):
         event = None
         if self.settings.get("focus_guard"):
             event = next(
-                (e for e in self._get_current_events() if focus_guard.has_meet(e)), None
+                (e for e in self._get_current_events()
+                 if focus_guard.has_meet(e) and e["id"] not in self._muted), None
             )
         hit = False
         if event:
@@ -1324,6 +1338,17 @@ class Vince(rumps.App):
                 entry["window"].set_distracted(distracted)
                 if nudge:
                     entry["window"].show_nudge()
+
+    def mute_event(self, event_id):
+        """Stop every alert (end notifications, popup, focus guard) for this event."""
+        self._muted.add(event_id)
+        entry = self.countdown_windows.get(event_id)
+        if entry and not entry["closed"] and entry["window"].window:
+            entry["window"].close()
+        self.build_menu()
+
+    def _mute_menu_clicked(self, sender):
+        self.mute_event(sender.event_id)
 
     def force_popup(self, _):
         current_events = self._get_current_events()
@@ -1373,6 +1398,8 @@ class Vince(rumps.App):
                 current_datetime = datetime.now(pytz.utc)
                 next_events = self._get_next_events()
                 for event in next_events:
+                    if event["id"] in self._muted:
+                        continue
                     hours, minutes, seconds = self._time_left(
                         event["start"], current_datetime, show_seconds=True
                     )
