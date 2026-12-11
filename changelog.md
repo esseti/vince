@@ -1,4 +1,10 @@
 
+## [3.7.0] - 2026-12-11
+
+### Features
+- Show update notice and button in settings window
+- Mute alerts for a single event
+
 ## [3.6.0] - 2026-11-23
 
 ### Features
