@@ -1012,11 +1012,12 @@ class Vince(rumps.App):
         settings_item = rumps.MenuItem("Settings", callback=self.open_settings_window)
         self.menu.add(settings_item)
         for ev in self._get_current_events():
-            if ev["id"] not in self._muted:
-                mute_btn = rumps.MenuItem(f"🔕 Mute alerts: {str_truncate(ev['summary'], 30)}")
-                mute_btn.event_id = ev["id"]
-                mute_btn.set_callback(self._mute_menu_clicked)
-                self.menu.add(mute_btn)
+            muted = ev["id"] in self._muted
+            label = "🔔 Unmute" if muted else "🔕 Mute"
+            mute_btn = rumps.MenuItem(f"{label} alerts: {str_truncate(ev['summary'], 30)}")
+            mute_btn.event_id = ev["id"]
+            mute_btn.set_callback(self._mute_menu_clicked)
+            self.menu.add(mute_btn)
         refresh_btn = rumps.MenuItem("Refresh")
         refresh_btn.set_callback(self.refresh_menu)
         self.menu.add(refresh_btn)
@@ -1266,8 +1267,6 @@ class Vince(rumps.App):
     def popup_for_upcoming(self, _):
         current_datetime = datetime.now(pytz.utc)
         for event in self.menu_items:
-            if event["id"] in self._muted:
-                continue
             hours, minutes, seconds = self._time_left(
                 event["start"], current_datetime, show_seconds=True
             )
@@ -1339,16 +1338,16 @@ class Vince(rumps.App):
                 if nudge:
                     entry["window"].show_nudge()
 
-    def mute_event(self, event_id):
-        """Stop every alert (end notifications, popup, focus guard) for this event."""
-        self._muted.add(event_id)
+    def toggle_mute(self, event_id):
+        """Mute/unmute notifications and focus guard for this event; the popup stays."""
+        self._muted.symmetric_difference_update({event_id})
         entry = self.countdown_windows.get(event_id)
         if entry and not entry["closed"] and entry["window"].window:
-            entry["window"].close()
+            entry["window"].set_muted(event_id in self._muted)
         self.build_menu()
 
     def _mute_menu_clicked(self, sender):
-        self.mute_event(sender.event_id)
+        self.toggle_mute(sender.event_id)
 
     def force_popup(self, _):
         current_events = self._get_current_events()
@@ -1398,8 +1397,6 @@ class Vince(rumps.App):
                 current_datetime = datetime.now(pytz.utc)
                 next_events = self._get_next_events()
                 for event in next_events:
-                    if event["id"] in self._muted:
-                        continue
                     hours, minutes, seconds = self._time_left(
                         event["start"], current_datetime, show_seconds=True
                     )

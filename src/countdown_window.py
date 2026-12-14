@@ -141,11 +141,12 @@ class CountdownWindow:
             )
         )
         mute_button.setBezelStyle_(AppKit.NSBezelStyleCircular)
-        mute_button.setTitle_("🔕")
-        mute_button.setToolTip_("Stop alerts for this event")
+        mute_button.setToolTip_("Mute/unmute alerts for this event")
         mute_button.setTarget_(self)
         mute_button.setAction_("mute")
         content_view.addSubview_(mute_button)
+        self.mute_button = mute_button
+        self.set_muted(bool(parent and event.get("id") in parent._muted))
 
         # Set initial background color (yellow)
         initial_color = AppKit.NSColor.colorWithRed_green_blue_alpha_(
@@ -270,9 +271,11 @@ class CountdownWindow:
 
     def mute(self):
         if self.parent and "id" in self.event:
-            self.parent.mute_event(self.event["id"])
-        else:
-            self.close()
+            self.parent.toggle_mute(self.event["id"])
+
+    def set_muted(self, muted):
+        # bell = alerts on, crossed bell = muted
+        self.mute_button.setTitle_("🔕" if muted else "🔔")
 
     def close(self):
         self.set_distracted(False)
