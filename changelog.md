@@ -1,4 +1,9 @@
 
+## [3.7.1] - 2026-12-14
+
+### Bug Fixes
+- Keep countdown popup when muting an event, make mute a toggle
+
 ## [3.7.0] - 2026-12-11
 
 ### Features
