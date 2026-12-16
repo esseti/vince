@@ -72,10 +72,10 @@ class CountdownWindow:
         content_view = self.visual_effect
         # Make the label height bigger to accommodate the font size
         label_height = 30
-        label_width = window_width - 70  # Leave space for mute and close buttons
+        label_width = window_width - 80  # mute on the left, close on the right, label centered between
         self.label = AppKit.NSTextField.alloc().initWithFrame_(
             NSMakeRect(
-                10, (window_height - label_height) / 2, label_width, label_height
+                40, (window_height - label_height) / 2, label_width, label_height
             )
         )
         self.label.setBezeled_(False)
@@ -90,7 +90,7 @@ class CountdownWindow:
         # Create and configure the event name label
         event_name_label_height = 20
         event_name_label = AppKit.NSTextField.alloc().initWithFrame_(
-            NSMakeRect(10, -5, label_width, event_name_label_height)
+            NSMakeRect(40, -5, label_width, event_name_label_height)
         )
         event_name_label.setBezeled_(False)
         event_name_label.setDrawsBackground_(False)
@@ -134,7 +134,7 @@ class CountdownWindow:
         # Mute button: stop all alerts for this event (declined / call ended early)
         mute_button = AppKit.NSButton.alloc().initWithFrame_(
             NSMakeRect(
-                window_width - 2 * button_size - 14,
+                10,
                 (window_height - button_size) / 2,
                 button_size,
                 button_size,
