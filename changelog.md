@@ -1,4 +1,9 @@
 
+## [3.7.2] - 2026-12-16
+
+### Features
+- Move mute button left of countdown, keep timer centered
+
 ## [3.7.1] - 2026-12-14
 
 ### Bug Fixes
